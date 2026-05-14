@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16342f">
+  <title>Fahrerliste</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5ef;
+      --panel: #ffffff;
+      --ink: #16201e;
+      --muted: #67706d;
+      --line: #d9ddd4;
+      --brand: #16342f;
+      --brand-soft: #e1ede6;
+      --accent: #d85f35;
+      --done: #2f7d54;
+      --skip: #9a6b13;
+      --shadow: 0 12px 30px rgba(16, 26, 23, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(920px, 100%);
+      margin: 0 auto;
+      padding: 18px 14px 92px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      margin: 0 -14px 16px;
+      padding: 14px 14px 12px;
+      background: rgba(246, 245, 239, .94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(217, 221, 212, .8);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .date {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .search {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 12px;
+      background: var(--panel);
+      color: var(--ink);
+      min-height: 46px;
+    }
+
+    .primary,
+    .secondary,
+    .icon-button {
+      min-height: 46px;
+      border-radius: 8px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+
+    .primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+      padding: 0 16px;
+    }
+
+    .secondary {
+      padding: 0 12px;
+    }
+
+    .route {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stop {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .stop.done {
+      border-color: rgba(47, 125, 84, .35);
+      background: #f7fbf8;
+    }
+
+    .stop.skipped {
+      border-color: rgba(154, 107, 19, .35);
+      background: #fffaf0;
+    }
+
+    .stop-main {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .number {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--brand);
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .done .number {
+      background: var(--done);
+    }
+
+    .skipped .number {
+      background: var(--skip);
+    }
+
+    .customer {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .customer h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .badge {
+      padding: 4px 7px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--brand-soft);
+      color: var(--brand);
+      white-space: nowrap;
+    }
+
+    .details {
+      display: grid;
+      gap: 5px;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      color: var(--ink);
+      background: #f0f2ec;
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 4px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      border-top: 1px solid var(--line);
+      min-height: 48px;
+    }
+
+    .actions button {
+      background: transparent;
+      border-right: 1px solid var(--line);
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .actions button:last-child {
+      border-right: 0;
+    }
+
+    .actions .finish {
+      color: var(--done);
+    }
+
+    .actions .pause {
+      color: var(--skip);
+    }
+
+    .actions .danger {
+      color: #a93424;
+    }
+
+    .empty {
+      margin: 28px 0;
+      padding: 24px 18px;
+      border: 1px dashed #c7ccc3;
+      border-radius: 8px;
+      color: var(--muted);
+      text-align: center;
+      background: rgba(255, 255, 255, .55);
+    }
+
+    dialog {
+      width: min(520px, calc(100% - 24px));
+      border: 0;
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .25);
+    }
+
+    dialog::backdrop {
+      background: rgba(10, 20, 18, .45);
+    }
+
+    .modal {
+      padding: 16px;
+      background: var(--panel);
+    }
+
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      margin: 10px 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--ink);
+      background: #fff;
+      min-height: 44px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 78px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .settings button {
+      min-height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    @media (min-width: 720px) {
+      .app {
+        padding-top: 26px;
+      }
+
+      header {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin: 0 0 18px;
+        padding: 18px;
+      }
+
+      .route {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="topline">
+        <div>
+          <h1>Fahrerliste</h1>
+          <div class="date" id="today"></div>
+        </div>
+        <button class="primary" id="addButton">+ Kunde</button>
+      </div>
+      <section class="stats" aria-label="Tagesstand">
+        <div class="stat"><b id="openCount">0</b><span>offen</span></div>
+        <div class="stat"><b id="doneCount">0</b><span>erledigt</span></div>
+        <div class="stat"><b id="caseCount">0</b><span>Kisten</span></div>
+      </section>
+      <div class="toolbar">
+        <input class="search" id="search" type="search" placeholder="Kunde oder Adresse suchen">
+        <button class="secondary" id="settingsButton" title="Werkzeuge">...</button>
+      </div>
+      <div class="settings" id="settings" hidden>
+        <button id="exportButton">Export</button>
+        <button id="importButton">Import</button>
+        <button id="resetDoneButton">Status reset</button>
+      </div>
+    </header>
+
+    <section class="route" id="route"></section>
+    <div class="empty" id="empty">
+      Noch keine Kunden eingetragen. Tippe auf "+ Kunde" und lege deine Tour an.
+    </div>
+  </main>
+
+  <dialog id="customerDialog">
+    <form class="modal" method="dialog" id="customerForm">
+      <h2 id="dialogTitle">Kunde hinzufuegen</h2>
+      <input type="hidden" id="customerId">
+      <label>
+        Kunde
+        <input id="name" autocomplete="organization" required>
+      </label>
+      <label>
+        Adresse
+        <input id="address" autocomplete="street-address">
+      </label>
+      <label>
+        Lieferung
+        <input id="items" placeholder="z.B. 4x Wasser, 2x Cola">
+      </label>
+      <label>
+        Kisten
+        <input id="cases" type="text" inputmode="numeric" pattern="[0-9]*" value="0">
+      </label>
+      <label>
+        Notiz
+        <textarea id="note" placeholder="z.B. Hinterhof, bar, Pfand mitnehmen"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button class="secondary" value="cancel" type="button" id="cancelButton">Abbrechen</button>
+        <button class="primary" value="default" type="submit">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="importDialog">
+    <form class="modal" method="dialog" id="importForm">
+      <h2>Liste importieren</h2>
+      <label>
+        Text einfuegen
+        <textarea id="importText" placeholder="Eine Zeile pro Kunde: Name | Adresse | Lieferung | Kisten | Notiz"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button class="secondary" type="button" id="cancelImportButton">Abbrechen</button>
+        <button class="primary" type="submit">Importieren</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const storageKey = "driver-route-v1";
+    const route = document.querySelector("#route");
+    const empty = document.querySelector("#empty");
+    const customerDialog = document.querySelector("#customerDialog");
+    const importDialog = document.querySelector("#importDialog");
+    const customerForm = document.querySelector("#customerForm");
+    const importForm = document.querySelector("#importForm");
+    const search = document.querySelector("#search");
+    const settings = document.querySelector("#settings");
+
+    let stops = loadStops();
+
+    document.querySelector("#today").textContent = new Intl.DateTimeFormat("de-DE", {
+      weekday: "long",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    }).format(new Date());
+
+    document.querySelector("#addButton").addEventListener("click", () => openCustomerForm());
+    document.querySelector("#settingsButton").addEventListener("click", () => {
+      settings.hidden = !settings.hidden;
+    });
+    document.querySelector("#cancelButton").addEventListener("click", () => customerDialog.close());
+    document.querySelector("#cancelImportButton").addEventListener("click", () => importDialog.close());
+    document.querySelector("#exportButton").addEventListener("click", exportStops);
+    document.querySelector("#importButton").addEventListener("click", () => importDialog.showModal());
+    document.querySelector("#resetDoneButton").addEventListener("click", resetStatuses);
+    search.addEventListener("input", render);
+
+    customerForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveCustomerForm();
+    });
+
+    importForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      importStops();
+    });
+
+    route.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const id = button.closest(".stop").dataset.id;
+      const action = button.dataset.action;
+      if (action === "done") setStatus(id, "done");
+      if (action === "skip") setStatus(id, "skipped");
+      if (action === "open") setStatus(id, "open");
+      if (action === "up") moveStop(id, -1);
+      if (action === "down") moveStop(id, 1);
+      if (action === "edit") openCustomerForm(id);
+      if (action === "delete") deleteStop(id);
+    });
+
+    function loadStops() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(storageKey, JSON.stringify(stops));
+      render();
+    }
+
+    function getFilteredStops() {
+      const term = search.value.trim().toLowerCase();
+      if (!term) return stops;
+      return stops.filter((stop) => {
+        return [stop.name, stop.address, stop.items, stop.note]
+          .join(" ")
+          .toLowerCase()
+          .includes(term);
+      });
+    }
+
+    function render() {
+      const visibleStops = getFilteredStops();
+      route.innerHTML = visibleStops.map((stop) => stopTemplate(stop, stops.indexOf(stop))).join("");
+      empty.hidden = stops.length > 0;
+
+      const done = stops.filter((stop) => stop.status === "done").length;
+      const open = stops.filter((stop) => stop.status !== "done").length;
+      const cases = stops.reduce((sum, stop) => sum + (Number(stop.cases) || 0), 0);
+
+      document.querySelector("#openCount").textContent = open;
+      document.querySelector("#doneCount").textContent = done;
+      document.querySelector("#caseCount").textContent = cases;
+    }
+
+    function stopTemplate(stop, index) {
+      const statusClass = stop.status === "done" ? "done" : stop.status === "skipped" ? "skipped" : "";
+      const statusLabel = stop.status === "done" ? "erledigt" : stop.status === "skipped" ? "spaeter" : "offen";
+      const mapUrl = stop.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.address)}` : "";
+      return `
+        <article class="stop ${statusClass}" data-id="${stop.id}">
+          <div class="stop-main">
+            <div class="number">${index + 1}</div>
+            <div>
+              <div class="customer">
+                <h2>${escapeHtml(stop.name)}</h2>
+                <span class="badge">${statusLabel}</span>
+              </div>
+              <div class="details">
+                ${stop.address ? `<div><strong>Adresse:</strong> ${mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener">${escapeHtml(stop.address)}</a>` : escapeHtml(stop.address)}</div>` : ""}
+                ${stop.items ? `<div><strong>Lieferung:</strong> ${escapeHtml(stop.items)}</div>` : ""}
+                ${Number(stop.cases) ? `<div><strong>Kisten:</strong> ${Number(stop.cases)}</div>` : ""}
+                ${stop.note ? `<div class="note">${escapeHtml(stop.note)}</div>` : ""}
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button data-action="${stop.status === "done" ? "open" : "done"}" class="finish" title="Erledigt">${stop.status === "done" ? "OFF" : "OK"}</button>
+            <button data-action="skip" class="pause" title="Spaeter">SP</button>
+            <button data-action="up" title="Nach oben">UP</button>
+            <button data-action="down" title="Nach unten">DN</button>
+            <button data-action="edit" title="Bearbeiten">ED</button>
+            <button data-action="delete" class="danger" title="Loeschen">X</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function openCustomerForm(id) {
+      const stop = stops.find((entry) => entry.id === id);
+      document.querySelector("#dialogTitle").textContent = stop ? "Kunde bearbeiten" : "Kunde hinzufuegen";
+      document.querySelector("#customerId").value = stop?.id || "";
+      document.querySelector("#name").value = stop?.name || "";
+      document.querySelector("#address").value = stop?.address || "";
+      document.querySelector("#items").value = stop?.items || "";
+      document.querySelector("#cases").value = stop?.cases || 0;
+      document.querySelector("#note").value = stop?.note || "";
+      customerDialog.showModal();
+      document.querySelector("#name").focus();
+    }
+
+    function saveCustomerForm() {
+      const id = document.querySelector("#customerId").value;
+      const data = {
+        id: id || crypto.randomUUID(),
+        name: document.querySelector("#name").value.trim(),
+        address: document.querySelector("#address").value.trim(),
+        items: document.querySelector("#items").value.trim(),
+        cases: Number(document.querySelector("#cases").value) || 0,
+        note: document.querySelector("#note").value.trim(),
+        status: stops.find((stop) => stop.id === id)?.status || "open"
+      };
+
+      if (id) {
+        stops = stops.map((stop) => stop.id === id ? data : stop);
+      } else {
+        stops.push(data);
+      }
+      customerDialog.close();
+      persist();
+    }
+
+    function setStatus(id, status) {
+      stops = stops.map((stop) => stop.id === id ? { ...stop, status } : stop);
+      persist();
+    }
+
+    function moveStop(id, direction) {
+      const index = stops.findIndex((stop) => stop.id === id);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= stops.length) return;
+      const nextStops = [...stops];
+      const [moved] = nextStops.splice(index, 1);
+      nextStops.splice(nextIndex, 0, moved);
+      stops = nextStops;
+      persist();
+    }
+
+    function deleteStop(id) {
+      const stop = stops.find((entry) => entry.id === id);
+      if (!stop || !confirm(`${stop.name} loeschen?`)) return;
+      stops = stops.filter((entry) => entry.id !== id);
+      persist();
+    }
+
+    function resetStatuses() {
+      if (!stops.length) return;
+      if (!confirm("Alle Stopps wieder auf offen setzen?")) return;
+      stops = stops.map((stop) => ({ ...stop, status: "open" }));
+      persist();
+    }
+
+    async function exportStops() {
+      const text = stops.map((stop) => [
+        stop.name,
+        stop.address,
+        stop.items,
+        stop.cases,
+        stop.note
+      ].join(" | ")).join("\n");
+
+      if (navigator.share) {
+        await navigator.share({ title: "Fahrerliste", text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      alert("Liste wurde in die Zwischenablage kopiert.");
+    }
+
+    function importStops() {
+      const text = document.querySelector("#importText").value.trim();
+      if (!text) return;
+      const imported = text.split(/\n+/).map((line) => {
+        const [name, address = "", items = "", cases = "0", note = ""] = line.split("|").map((part) => part.trim());
+        return {
+          id: crypto.randomUUID(),
+          name,
+          address,
+          items,
+          cases: Number(cases) || 0,
+          note,
+          status: "open"
+        };
+      }).filter((stop) => stop.name);
+
+      stops = [...stops, ...imported];
+      document.querySelector("#importText").value = "";
+      importDialog.close();
+      persist();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    render();
+  </script>
+</body>
+</html>
